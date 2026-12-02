@@ -1,0 +1,30 @@
+{
+  "name": "pi-edit-review",
+  "version": "0.1.0",
+  "description": "Pi coding-agent extension for reviewing edit and write tool calls with git histogram diffs, delta syntax highlighting, and interactive approve/reject/steer/edit gates.",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi-extension"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.7.0",
+    "@earendil-works/pi-tui": "^1.7.0",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.0",
+    "vitest": "^4.1.0"
+  }
+}
