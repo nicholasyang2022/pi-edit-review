@@ -88,13 +88,16 @@ export async function runManualEditHandoff(params: {
 	proposedContent: string;
 	displayPath: string;
 	env?: NodeJS.ProcessEnv;
+	tmpParent?: string;
 }): Promise<ManualEditOutcome> {
-	const { tui, proposedContent, displayPath, env = process.env } = params;
-	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-edit-review-edit-"));
-	const basename = path.basename(displayPath) || "edit.txt";
-	const tempPath = path.join(tmpDir, basename);
+	const { tui, proposedContent, displayPath, env = process.env, tmpParent = os.tmpdir() } = params;
+	let tmpDir: string | undefined;
 
 	try {
+		tmpDir = await fs.mkdtemp(path.join(tmpParent, "pi-edit-review-edit-"));
+		const basename = path.basename(displayPath) || "edit.txt";
+		const tempPath = path.join(tmpDir, basename);
+
 		await fs.writeFile(tempPath, proposedContent, "utf8");
 
 		const { cmd, args } = resolveEditorCommand(env);
@@ -152,6 +155,8 @@ export async function runManualEditHandoff(params: {
 		const message = err instanceof Error ? err.message : String(err);
 		return { status: "error", message: `Manual edit failed: ${message}` };
 	} finally {
-		await fs.rm(tmpDir, { recursive: true, force: true });
+		if (tmpDir) {
+			await fs.rm(tmpDir, { recursive: true, force: true });
+		}
 	}
 }

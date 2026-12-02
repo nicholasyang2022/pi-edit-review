@@ -33,6 +33,7 @@ export default function (pi: ExtensionAPI) {
 	const turnState = createTurnState();
 	const previewStore = new PreviewStore(200);
 	const deltaCache = new DeltaRenderCache();
+	let gitDiffFallbackNotified = false;
 	let latestUiContext: ExtensionContext | undefined;
 
 	const refreshStatus = (ctx: ExtensionContext): void => {
@@ -164,12 +165,28 @@ export default function (pi: ExtensionAPI) {
 				event.toolName,
 				event.input as Record<string, unknown>,
 				ctx.cwd,
+				{
+					onGitDiffFallback: (reason) => {
+						if (!gitDiffFallbackNotified) {
+							gitDiffFallbackNotified = true;
+							ctx.ui.notify(
+								`git diff unavailable (${reason}); using built-in diff fallback.`,
+								"warning",
+							);
+						}
+					},
+				},
 			);
 		} catch (err: unknown) {
 			const msg = err instanceof Error ? err.message : String(err);
 			ctx.ui.notify(`Failed to compute diff preview (${msg}); blocking edit for safety.`, "error");
+			markTurnRejected(turnState);
+			if (turnState.approvedCount > 0) {
+				ctx.abort();
+			}
 			return {
 				block: true,
+				terminate: true,
 				reason: `Blocked by edit-review: failed to compute diff preview (${msg}).`,
 			};
 		}

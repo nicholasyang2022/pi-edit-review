@@ -1,8 +1,13 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, expect, it } from "vitest";
-import { computeGitDiff, parseDiffStats, rewriteDiffHeaders } from "../src/diff/git-diff.js";
+import { describe, expect, it, vi } from "vitest";
+import {
+	computeFallbackUnifiedDiff,
+	computeGitDiff,
+	parseDiffStats,
+	rewriteDiffHeaders,
+} from "../src/diff/git-diff.js";
 
 describe("computeGitDiff", () => {
 	it("generates a histogram unified diff with rewritten headers and exact stats", async () => {
@@ -72,6 +77,81 @@ describe("computeGitDiff", () => {
 		expect(result.hasChanges).toBe(false);
 		expect(result.unifiedDiff).toBe("");
 		expect(result.stats).toEqual({ added: 0, removed: 0 });
+	});
+
+	it("falls back to built-in unified patch when git binary is missing", async () => {
+		const onFallback = vi.fn();
+		const result = await computeGitDiff({
+			beforeContent: "const a = 1;\nconst b = 2;\n",
+			afterContent: "const a = 1;\nconst b = 3;\n",
+			displayPath: "src/app.ts",
+			isNewFile: false,
+			gitBinary: "/nonexistent/git-binary-xyz",
+			onFallback,
+		});
+
+		expect(result.usedFallback).toBe(true);
+		expect(result.fallbackReason).toContain("not found");
+		expect(onFallback).toHaveBeenCalledTimes(1);
+		expect(result.hasChanges).toBe(true);
+		expect(result.stats).toEqual({ added: 1, removed: 1 });
+		expect(result.unifiedDiff).toContain("diff --git a/src/app.ts b/src/app.ts");
+		expect(result.unifiedDiff).toContain("--- a/src/app.ts");
+		expect(result.unifiedDiff).toContain("+++ b/src/app.ts");
+		expect(result.unifiedDiff).toContain("-const b = 2;");
+		expect(result.unifiedDiff).toContain("+const b = 3;");
+	});
+
+	it("falls back to built-in unified patch with /dev/null header when tmpParent is invalid", async () => {
+		const onFallback = vi.fn();
+		const result = await computeGitDiff({
+			beforeContent: "",
+			afterContent: "export const x = 1;\n",
+			displayPath: "src/new.ts",
+			isNewFile: true,
+			tmpParent: "/nonexistent/tmp-parent-xyz",
+			onFallback,
+		});
+
+		expect(result.usedFallback).toBe(true);
+		expect(onFallback).toHaveBeenCalledTimes(1);
+		expect(result.hasChanges).toBe(true);
+		expect(result.stats).toEqual({ added: 1, removed: 0 });
+		expect(result.unifiedDiff).toContain("diff --git a/src/new.ts b/src/new.ts");
+		expect(result.unifiedDiff).toContain("--- /dev/null");
+		expect(result.unifiedDiff).toContain("+++ b/src/new.ts");
+	});
+
+	it("falls back cleanly when git exits with a non-0/1 error code", async () => {
+		const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "git-diff-failbin-"));
+		const failBin = path.join(tmpDir, "fake-git.sh");
+		await fs.writeFile(failBin, "#!/bin/sh\necho 'fatal: boom' >&2\nexit 2\n", { mode: 0o755 });
+
+		try {
+			const onFallback = vi.fn();
+			const result = await computeGitDiff({
+				beforeContent: "old\n",
+				afterContent: "new\n",
+				displayPath: "file.txt",
+				gitBinary: failBin,
+				onFallback,
+			});
+
+			expect(result.usedFallback).toBe(true);
+			expect(result.fallbackReason).toContain("exit code 2");
+			expect(onFallback).toHaveBeenCalledTimes(1);
+			expect(result.hasChanges).toBe(true);
+			expect(result.stats).toEqual({ added: 1, removed: 1 });
+		} finally {
+			await fs.rm(tmpDir, { recursive: true, force: true });
+		}
+	});
+
+	it("computeFallbackUnifiedDiff returns no changes for identical content", () => {
+		const res = computeFallbackUnifiedDiff("same\n", "same\n", "a.txt");
+		expect(res.hasChanges).toBe(false);
+		expect(res.unifiedDiff).toBe("");
+		expect(res.stats).toEqual({ added: 0, removed: 0 });
 	});
 });
 

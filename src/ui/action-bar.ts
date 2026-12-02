@@ -219,6 +219,10 @@ export class ReviewActionBar implements Component, Focusable {
 						this.notify(outcome.message, "error");
 					}
 				})
+				.catch((err: unknown) => {
+					const message = err instanceof Error ? err.message : String(err);
+					this.notify(`Manual edit failed: ${message}`, "error");
+				})
 				.finally(() => {
 					this.isEditingExternal = false;
 					this.tui.requestRender();

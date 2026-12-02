@@ -72,4 +72,31 @@ describe("ReviewActionBar", () => {
 		bar.handleInput("\x1b");
 		expect(done).toHaveBeenNthCalledWith(2, { action: "reject" });
 	});
+
+	it("handles rejected onManualEdit promises without unhandled rejection and re-enables input", async () => {
+		const done = vi.fn();
+		const notify = vi.fn();
+		const onManualEdit = vi.fn().mockRejectedValue(new Error("ENOSPC"));
+		const bar = new ReviewActionBar({
+			tui: mockTui,
+			theme: mockTheme,
+			keybindings: mockKeybindings,
+			preview: { ...samplePreview, afterContent: "b\n" },
+			stackedWarning: false,
+			done,
+			onManualEdit,
+			notify,
+		});
+
+		bar.handleInput("e");
+
+		await vi.waitFor(() => {
+			expect(notify).toHaveBeenCalledWith("Manual edit failed: ENOSPC", "error");
+		});
+		expect(done).not.toHaveBeenCalled();
+
+		// Input should be re-enabled after failure
+		bar.handleInput("\r");
+		expect(done).toHaveBeenCalledWith({ action: "approve" });
+	});
 });

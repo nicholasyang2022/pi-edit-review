@@ -115,4 +115,25 @@ describe("runManualEditHandoff", () => {
 		expect(tui.stop).toHaveBeenCalledTimes(1);
 		expect(tui.start).toHaveBeenCalledTimes(1);
 	});
+
+	it("returns error outcome instead of rejecting when mkdtemp fails", async () => {
+		const tui = {
+			stop: vi.fn(),
+			start: vi.fn(),
+			requestRender: vi.fn(),
+		} as unknown as TUI;
+
+		const outcome = await runManualEditHandoff({
+			tui,
+			proposedContent: "same\n",
+			displayPath: "a.ts",
+			tmpParent: "/nonexistent/tmp-parent-xyz",
+		});
+
+		expect(outcome.status).toBe("error");
+		if (outcome.status === "error") {
+			expect(outcome.message).toContain("Manual edit failed:");
+		}
+		expect(tui.stop).not.toHaveBeenCalled();
+	});
 });

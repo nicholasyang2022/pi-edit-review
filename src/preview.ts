@@ -104,10 +104,15 @@ export function isBinaryBuffer(buf: Buffer): boolean {
 	return suspicious / sampleLen > 0.3;
 }
 
+export interface BuildToolPreviewOptions {
+	onGitDiffFallback?: (reason: string) => void;
+}
+
 export async function buildToolPreview(
 	toolName: "edit" | "write",
 	input: Record<string, unknown>,
 	cwd: string,
+	options?: BuildToolPreviewOptions,
 ): Promise<PreviewOutcome> {
 	const rawPath = input.path;
 	if (typeof rawPath !== "string" || rawPath.trim() === "") {
@@ -174,6 +179,7 @@ export async function buildToolPreview(
 			afterContent,
 			displayPath,
 			isNewFile: false,
+			onFallback: options?.onGitDiffFallback,
 		});
 
 		return {
@@ -276,6 +282,7 @@ export async function buildToolPreview(
 		afterContent,
 		displayPath,
 		isNewFile: operation === "write-new",
+		onFallback: options?.onGitDiffFallback,
 	});
 
 	return {
