@@ -12,7 +12,7 @@
 | **Diff rendering & syntax highlighting** | `dandavison/delta` respecting user `~/.gitconfig` | Preserves user's preferred syntax theme and delta styling while overriding only TUI-safety flags (`--paging=never`, `--width`, `--file-style=omit`, `--features=-side-by-side`). Plain-ANSI fallback if `delta` is missing. |
 | **Review UI placement** | Transcript-native diff (`pi.registerToolRenderer`) + compact inline `ctx.ui.custom()` action bar | Native scrolling, mouse wheel, search (`Ctrl+Shift+F`), and copy-paste in both `fullscreen` and `regular` TUI modes with zero custom scroll state. |
 | **Headless (`ctx.hasUI === false`) policy** | Pass-through | Never blocks print/RPC/CI runs waiting for interactive UI. |
-| **Default startup mode** | Review mode (`reviewEnabled = true`) | Safe-by-default; overridable via `--yolo` CLI flag or `/edit-review` command. |
+| **Default startup mode** | Review mode (`reviewEnabled = true`) | Safe-by-default; overridable via `--edit-review-off` CLI flag or `/edit-review` command. |
 
 ---
 
@@ -26,7 +26,7 @@
 | **UC-04** Reject & break agent loop | `index.ts`, `state.ts`, `ui/action-bar.ts` | `{ block: true, terminate: true, reason }`, per-turn rejection flag + `ctx.abort()` when an earlier sibling was already approved, `Esc` = Reject |
 | **UC-05** Steer with feedback prompt | `ui/action-bar.ts`, `state.ts` | Inline expandable `Focusable` multi-line prompt, `{ block: true, reason }` without `terminate`, same-file sibling guard |
 | **UC-06** Steer via manual edit | `editor.ts`, `diff/git-diff.ts`, `state.ts` | Temp file in `os.tmpdir()` preserving extension, `tui.stop()`/`spawnSync`/`tui.start()`, always delete temp file in `finally`, diff proposed vs edited, never write target file |
-| **UC-07** Toggle Review vs YOLO mode | `index.ts`, `state.ts` | `/edit-review [on\|off\|yolo]`, `--yolo` flag, in-gate `Y` ("Approve & YOLO"), `ctx.ui.setStatus`, branch-aware `pi.appendEntry` |
+| **UC-07** Toggle Review vs YOLO mode | `index.ts`, `state.ts` | `/edit-review [on\|off\|yolo]`, `--edit-review-off` flag, in-gate `Y` ("Approve & YOLO"), `ctx.ui.setStatus`, branch-aware `pi.appendEntry` |
 
 ---
 
@@ -34,7 +34,7 @@
 
 ```
 src/
-├── index.ts              # Extension entry: lifecycle hooks, registerToolRenderer, /edit-review, shortcut, --yolo
+├── index.ts              # Extension entry: lifecycle hooks, registerToolRenderer, /edit-review, shortcut, --edit-review-off
 ├── state.ts              # Review/YOLO mode state, branch persistence, per-turn batch tracker
 ├── preview.ts            # Path normalization, in-memory edit/write simulation, binary & no-op detection
 ├── preview-store.ts      # Bounded LRU store (toolCallId -> PreviewRecord + invalidation callback)
@@ -222,7 +222,7 @@ Guarantees:
 - **Stacked same-file edits (UC-01 A2)**: If `approvedPaths.has(canonicalPath)`, displays a warning badge in both the transcript header and bottom action bar.
 
 #### Review / YOLO Mode (UC-07)
-- `reviewEnabled: boolean` (default `true`; `--yolo` CLI flag initializes to `false`).
+- `reviewEnabled: boolean` (default `true`; `--edit-review-off` CLI flag initializes to `false`).
 - Controls:
   - `/edit-review` (toggle), `/edit-review on`, `/edit-review off` / `/edit-review yolo` (invalid args notify usage without changing state).
   - In-gate `Y` ("Approve & YOLO").
@@ -257,4 +257,4 @@ Guarantees:
    - `diff/delta.ts`: flag assembly (respecting gitconfig, `--features=-side-by-side`, `--width`), width/theme caching, truncation cap, fallback when `delta` binary is unavailable.
    - `state.ts`: multi-tool turn rejection (`ctx.abort()` when `approvedCount > 0`), same-file steering guard, stacked-edit warning, branch persistence reconstruction.
 2. **Interactive TUI smoke tests** (both `--tui-mode fullscreen` and `--tui-mode regular`):
-   - UC-01..UC-07 end-to-end with `pi -e ./src/index.ts`, verifying `delta` colors, terminal resize, native scrolling, Steer IME/focus, external `$EDITOR` suspend/resume, and `/edit-review` + `--yolo` mode indicator updates.
+   - UC-01..UC-07 end-to-end with `pi -e ./src/index.ts`, verifying `delta` colors, terminal resize, native scrolling, Steer IME/focus, external `$EDITOR` suspend/resume, and `/edit-review` + `--edit-review-off` mode indicator updates.

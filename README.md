@@ -8,7 +8,7 @@ A [Pi coding-agent](https://pi.dev) extension that intercepts `edit` and `write`
 - **Git histogram diffs & `delta` highlighting** — Computes diffs with `git diff --no-index --diff-algorithm=histogram` and pipes them through [`delta`](https://github.com/dandavison/delta) with automatic light/dark theme detection and graceful fallbacks if `git` or `delta` is unavailable.
 - **Overwrite & new-file diffs** — Shows a real unified diff when `write` overwrites an existing file, and a clean addition diff for new files. Also handles identical-content and binary-file previews.
 - **Approve, Reject, Steer, or Edit** — Approve the change, reject and stop the agent turn, send inline steering feedback, or open the proposed file in your `$VISUAL` / `$EDITOR` and send your manual diff back to the model.
-- **Toggleable & YOLO mode** — Enable or disable the review gate at any time with `/edit-review` or start with `--yolo`. Mode changes persist in the session branch.
+- **Toggleable & YOLO mode** — Enable or disable the review gate at any time with `/edit-review` or start with `--edit-review-off`. Mode changes persist in the session branch.
 - **Safe in non-interactive runs** — Automatically passes through when Pi runs without a UI (e.g., headless/print mode).
 
 ## Requirements
@@ -58,7 +58,7 @@ By default, the review gate is **enabled** whenever Pi runs interactively. When 
 - `/edit-review` — Toggle review mode on/off.
 - `/edit-review on` (or `review`, `enable`) — Enable the review gate.
 - `/edit-review off` (or `yolo`, `disable`) — Disable the review gate (YOLO mode).
-- `pi --yolo` — Start Pi with the review gate disabled.
+- `pi --edit-review-off` — Start Pi with the review gate disabled.
 
 When the review gate is disabled, Pi displays **`edit-review: off`** in the status bar. Mode changes are recorded in the session tree and restored when switching or resuming branches.
 

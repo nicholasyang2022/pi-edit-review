@@ -21,13 +21,13 @@ import { promptReviewGate } from "./ui/action-bar.js";
 import { renderCompactResult, ToolDiffView } from "./ui/tool-diff-view.js";
 
 export default function (pi: ExtensionAPI) {
-	pi.registerFlag("yolo", {
-		description: "Start with the edit/write review gate disabled (YOLO mode)",
+	pi.registerFlag("edit-review-off", {
+		description: "Disable the edit/write review gate at startup (pi-edit-review)",
 		type: "boolean",
 		default: false,
 	});
 
-	const getDefaultReviewEnabled = (): boolean => !Boolean(pi.getFlag("yolo"));
+	const getDefaultReviewEnabled = (): boolean => !Boolean(pi.getFlag("edit-review-off"));
 
 	let reviewEnabled = getDefaultReviewEnabled();
 	const turnState = createTurnState();
