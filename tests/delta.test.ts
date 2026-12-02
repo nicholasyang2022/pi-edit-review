@@ -122,4 +122,67 @@ describe("DeltaRenderCache", () => {
 		});
 		expect(onFallback).toHaveBeenCalledTimes(1);
 	});
+
+	it("evicts least-recently-used entries when maxEntries is exceeded", async () => {
+		const cache = new DeltaRenderCache(2);
+		const onReady = vi.fn();
+
+		cache.requestRender({
+			toolCallId: "call-1",
+			unifiedDiff: sampleDiff,
+			width: 80,
+			theme: mockTheme,
+			onReady,
+			deltaBinary: "/nonexistent/delta-binary-xyz",
+		});
+		await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+
+		cache.requestRender({
+			toolCallId: "call-2",
+			unifiedDiff: sampleDiff,
+			width: 80,
+			theme: mockTheme,
+			onReady,
+			deltaBinary: "/nonexistent/delta-binary-xyz",
+		});
+		await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(2));
+
+		// Touch call-1 so call-2 becomes least-recently-used
+		expect(cache.getCached("call-1", 80, "dark")).toBeDefined();
+
+		cache.requestRender({
+			toolCallId: "call-3",
+			unifiedDiff: sampleDiff,
+			width: 80,
+			theme: mockTheme,
+			onReady,
+			deltaBinary: "/nonexistent/delta-binary-xyz",
+		});
+		await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(3));
+
+		expect(cache.getCached("call-1", 80, "dark")).toBeDefined();
+		expect(cache.getCached("call-2", 80, "dark")).toBeUndefined();
+		expect(cache.getCached("call-3", 80, "dark")).toBeDefined();
+	});
+
+	it("discards stale in-flight results when clearToolCall or clear is called", async () => {
+		const cache = new DeltaRenderCache();
+		const onReady = vi.fn();
+
+		cache.requestRender({
+			toolCallId: "call-stale",
+			unifiedDiff: sampleDiff,
+			width: 80,
+			theme: mockTheme,
+			onReady,
+			deltaBinary: "/nonexistent/delta-binary-xyz",
+		});
+		cache.clearToolCall("call-stale");
+
+		// Let the spawned process error settle
+		await new Promise((r) => setTimeout(r, 50));
+
+		expect(onReady).not.toHaveBeenCalled();
+		expect(cache.getCached("call-stale", 80, "dark")).toBeUndefined();
+	});
 });

@@ -4,6 +4,7 @@ import { truncateToWidth } from "@earendil-works/pi-tui";
 
 export const DEFAULT_MAX_DIFF_LINES = 10_000;
 export const DEFAULT_DELTA_TIMEOUT_MS = 5_000;
+export const DEFAULT_MAX_CACHE_ENTRIES = 200;
 
 export type ThemeAppearance = "dark" | "light";
 
@@ -196,14 +197,37 @@ export async function renderDiffWithDelta(
 export class DeltaRenderCache {
 	private readonly cache = new Map<string, string[]>();
 	private readonly inflight = new Map<string, Promise<void>>();
+	private readonly maxEntries: number;
 	private fallbackNotified = false;
+
+	constructor(maxEntries = DEFAULT_MAX_CACHE_ENTRIES) {
+		this.maxEntries = Math.max(1, Math.floor(maxEntries));
+	}
 
 	private makeKey(toolCallId: string, width: number, appearance: ThemeAppearance): string {
 		return `${toolCallId}:${width}:${appearance}`;
 	}
 
+	private setCached(key: string, lines: string[]): void {
+		if (this.cache.has(key)) {
+			this.cache.delete(key);
+		}
+		this.cache.set(key, lines);
+		while (this.cache.size > this.maxEntries) {
+			const oldestKey = this.cache.keys().next().value;
+			if (oldestKey === undefined) break;
+			this.cache.delete(oldestKey);
+		}
+	}
+
 	getCached(toolCallId: string, width: number, appearance: ThemeAppearance): string[] | undefined {
-		return this.cache.get(this.makeKey(toolCallId, width, appearance));
+		const key = this.makeKey(toolCallId, width, appearance);
+		const lines = this.cache.get(key);
+		if (!lines) return undefined;
+		// Refresh LRU order
+		this.cache.delete(key);
+		this.cache.set(key, lines);
+		return lines;
 	}
 
 	requestRender(params: {
@@ -229,7 +253,10 @@ export class DeltaRenderCache {
 			deltaBinary: params.deltaBinary,
 		})
 			.then((result) => {
-				this.cache.set(key, result.lines);
+				if (this.inflight.get(key) !== task) {
+					return;
+				}
+				this.setCached(key, result.lines);
 				if (result.usedFallback && result.errorReason && !this.fallbackNotified) {
 					this.fallbackNotified = true;
 					params.onFallback?.(result.errorReason);
@@ -237,7 +264,9 @@ export class DeltaRenderCache {
 				params.onReady();
 			})
 			.finally(() => {
-				this.inflight.delete(key);
+				if (this.inflight.get(key) === task) {
+					this.inflight.delete(key);
+				}
 			});
 
 		this.inflight.set(key, task);
@@ -248,6 +277,11 @@ export class DeltaRenderCache {
 		for (const key of this.cache.keys()) {
 			if (key.startsWith(prefix)) {
 				this.cache.delete(key);
+			}
+		}
+		for (const key of this.inflight.keys()) {
+			if (key.startsWith(prefix)) {
+				this.inflight.delete(key);
 			}
 		}
 	}

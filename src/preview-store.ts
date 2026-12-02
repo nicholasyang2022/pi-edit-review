@@ -13,9 +13,11 @@ export class PreviewStore {
 	private readonly records = new Map<string, PreviewRecord>();
 	private readonly listeners = new Map<string, Set<() => void>>();
 	private readonly maxEntries: number;
+	private readonly onEvict?: (toolCallId: string) => void;
 
-	constructor(maxEntries = 200) {
+	constructor(maxEntries = 200, onEvict?: (toolCallId: string) => void) {
 		this.maxEntries = maxEntries;
+		this.onEvict = onEvict;
 	}
 
 	set(record: PreviewRecord): void {
@@ -86,6 +88,7 @@ export class PreviewStore {
 			if (oldestKey === undefined) break;
 			this.records.delete(oldestKey);
 			this.listeners.delete(oldestKey);
+			this.onEvict?.(oldestKey);
 		}
 	}
 }

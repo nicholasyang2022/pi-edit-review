@@ -31,8 +31,10 @@ export default function (pi: ExtensionAPI) {
 
 	let reviewEnabled = getDefaultReviewEnabled();
 	const turnState = createTurnState();
-	const previewStore = new PreviewStore(200);
 	const deltaCache = new DeltaRenderCache();
+	const previewStore = new PreviewStore(200, (evictedId) => {
+		deltaCache.clearToolCall(evictedId);
+	});
 	let gitDiffFallbackNotified = false;
 	let latestUiContext: ExtensionContext | undefined;
 
@@ -51,6 +53,8 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("session_start", (_event, ctx) => {
 		latestUiContext = ctx;
+		previewStore.clear();
+		deltaCache.clear();
 		reviewEnabled = reconstructReviewMode(ctx.sessionManager.getBranch(), getDefaultReviewEnabled());
 		refreshStatus(ctx);
 	});
