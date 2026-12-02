@@ -167,8 +167,11 @@ export default function (pi: ExtensionAPI) {
 			);
 		} catch (err: unknown) {
 			const msg = err instanceof Error ? err.message : String(err);
-			ctx.ui.notify(`Failed to compute diff preview (${msg}); passing through.`, "warning");
-			return undefined;
+			ctx.ui.notify(`Failed to compute diff preview (${msg}); blocking edit for safety.`, "error");
+			return {
+				block: true,
+				reason: `Blocked by edit-review: failed to compute diff preview (${msg}).`,
+			};
 		}
 
 		if (outcome.passthrough) {

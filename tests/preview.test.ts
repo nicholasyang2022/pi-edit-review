@@ -2,7 +2,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { applyEditsInMemory, buildToolPreview, normalizeToolPath } from "../src/preview.js";
+import { buildToolPreview, normalizeToolPath, simulateEditInMemory } from "../src/preview.js";
 
 describe("normalizeToolPath", () => {
 	it("strips leading @ and resolves relative to cwd", () => {
@@ -12,25 +12,103 @@ describe("normalizeToolPath", () => {
 	});
 });
 
-describe("applyEditsInMemory", () => {
-	it("applies multiple non-overlapping edits regardless of input order", () => {
+describe("simulateEditInMemory", () => {
+	let tmpDir: string;
+
+	beforeEach(async () => {
+		tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-edit-review-sim-"));
+	});
+
+	afterEach(async () => {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	});
+
+	it("applies multiple non-overlapping edits regardless of input order", async () => {
+		const filePath = path.join(tmpDir, "sample.txt");
 		const original = "aaa\nbbb\nccc\n";
-		const updated = applyEditsInMemory(original, [
-			{ oldText: "ccc", newText: "CCC" },
-			{ oldText: "aaa", newText: "AAA" },
-		]);
+		await fs.writeFile(filePath, original, "utf8");
+
+		const updated = await simulateEditInMemory(
+			{
+				path: "sample.txt",
+				edits: [
+					{ oldText: "ccc", newText: "CCC" },
+					{ oldText: "aaa", newText: "AAA" },
+				],
+			},
+			Buffer.from(original, "utf8"),
+			tmpDir,
+		);
 		expect(updated).toBe("AAA\nbbb\nCCC\n");
 	});
 
-	it("returns null on missing, non-unique, or overlapping edits", () => {
-		expect(applyEditsInMemory("foo bar", [{ oldText: "baz", newText: "qux" }])).toBeNull();
-		expect(applyEditsInMemory("foo foo", [{ oldText: "foo", newText: "bar" }])).toBeNull();
+	it("returns null on missing, non-unique, or overlapping edits", async () => {
+		const filePath = path.join(tmpDir, "sample.txt");
+		await fs.writeFile(filePath, "placeholder", "utf8");
+
 		expect(
-			applyEditsInMemory("abcdef", [
-				{ oldText: "abcd", newText: "X" },
-				{ oldText: "cdef", newText: "Y" },
-			]),
+			await simulateEditInMemory(
+				{ path: "sample.txt", edits: [{ oldText: "baz", newText: "qux" }] },
+				Buffer.from("foo bar", "utf8"),
+				tmpDir,
+			),
 		).toBeNull();
+		expect(
+			await simulateEditInMemory(
+				{ path: "sample.txt", edits: [{ oldText: "foo", newText: "bar" }] },
+				Buffer.from("foo foo", "utf8"),
+				tmpDir,
+			),
+		).toBeNull();
+		expect(
+			await simulateEditInMemory(
+				{
+					path: "sample.txt",
+					edits: [
+						{ oldText: "abcd", newText: "X" },
+						{ oldText: "cdef", newText: "Y" },
+					],
+				},
+				Buffer.from("abcdef", "utf8"),
+				tmpDir,
+			),
+		).toBeNull();
+	});
+
+	it("matches CRLF, UTF-8 BOM, fuzzy whitespace/quotes, and JSON-stringified edits like built-in edit", async () => {
+		const crlfPath = path.join(tmpDir, "crlf.ts");
+		const crlfContent = "\uFEFFconst a = 1;\r\nconst b = 2;\r\n";
+		await fs.writeFile(crlfPath, crlfContent, "utf8");
+
+		const crlfOutcome = await buildToolPreview(
+			"edit",
+			{
+				path: "crlf.ts",
+				edits: [{ oldText: "const a = 1;\nconst b = 2;", newText: "const a = 10;\nconst b = 20;" }],
+			},
+			tmpDir,
+		);
+		expect(crlfOutcome.passthrough).toBe(false);
+		if (!crlfOutcome.passthrough) {
+			expect(crlfOutcome.preview.kind).toBe("diff");
+			expect(crlfOutcome.preview.afterContent).toBe("\uFEFFconst a = 10;\r\nconst b = 20;\r\n");
+		}
+
+		const fuzzyPath = path.join(tmpDir, "fuzzy.ts");
+		await fs.writeFile(fuzzyPath, "const msg = \u201Chello\u201D;   \n", "utf8");
+		const fuzzyOutcome = await buildToolPreview(
+			"edit",
+			{
+				path: "fuzzy.ts",
+				edits: JSON.stringify([{ oldText: 'const msg = "hello";', newText: 'const msg = "world";' }]),
+			},
+			tmpDir,
+		);
+		expect(fuzzyOutcome.passthrough).toBe(false);
+		if (!fuzzyOutcome.passthrough) {
+			expect(fuzzyOutcome.preview.kind).toBe("diff");
+			expect(fuzzyOutcome.preview.afterContent).toBe('const msg = "world";\n');
+		}
 	});
 });
 
