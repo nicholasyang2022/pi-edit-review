@@ -11,6 +11,8 @@ A [Pi coding-agent](https://pi.dev) extension that intercepts `edit` and `write`
 - **Toggleable & YOLO mode** — Enable or disable the review gate at any time with `/edit-review` or start with `--edit-review-off`. Mode changes persist in the session branch.
 - **Safe in non-interactive runs** — Automatically passes through when Pi runs without a UI (e.g., headless/print mode).
 
+<img width="1143" height="917" alt="showcase-edit-diff" src="https://github.com/user-attachments/assets/579794b9-5f22-4a46-a8a2-b441ff70d71c" />
+
 ## Requirements
 
 - `git`: used for histogram unified diffs (falls back to Pi's built-in unified patch generator)
