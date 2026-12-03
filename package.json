@@ -2,7 +2,20 @@
   "name": "pi-edit-review",
   "version": "0.1.0",
   "description": "Pi coding-agent extension for reviewing edit and write tool calls with git histogram diffs, delta syntax highlighting, and interactive approve/reject/steer/edit gates.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nicholasyang2022/pi-edit-review.git"
+  },
+  "homepage": "https://github.com/nicholasyang2022/pi-edit-review",
+  "bugs": {
+    "url": "https://github.com/nicholasyang2022/pi-edit-review/issues"
+  },
   "type": "module",
+  "files": [
+    "src",
+    "NOTICE"
+  ],
   "keywords": [
     "pi-package",
     "pi-extension"
