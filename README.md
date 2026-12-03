@@ -13,11 +13,9 @@ A [Pi coding-agent](https://pi.dev) extension that intercepts `edit` and `write`
 
 ## Requirements
 
-- [Pi coding-agent](https://pi.dev)
-- Optional (recommended):
-  - `git` — used for histogram unified diffs (falls back to Pi's built-in unified patch generator)
-  - [`delta`](https://github.com/dandavison/delta) — used for syntax-highlighted diff rendering (falls back to theme-colored plain diffs)
-  - `$VISUAL` or `$EDITOR` — used for manual editing via `[e]` (defaults to `vi`)
+- `git`: used for histogram unified diffs (falls back to Pi's built-in unified patch generator)
+- [dandavison/delta](https://github.com/dandavison/delta): used for syntax-highlighted diff rendering (falls back to theme-colored plain diffs)
+- `$VISUAL` or `$EDITOR`: used for manual editing via `[e]` (defaults to `vi`)
 
 ## Installation
 
@@ -61,12 +59,6 @@ By default, the review gate is **enabled** whenever Pi runs interactively. When 
 - `pi --edit-review-off` — Start Pi with the review gate disabled.
 
 When the review gate is disabled, Pi displays **`edit-review: off`** in the status bar. Mode changes are recorded in the session tree and restored when switching or resuming branches.
-
-### Multi-edit Turns
-
-If the model proposes multiple edits to the same file in a single turn:
-- Approving an earlier edit displays a `[⚠ sibling edit pending on same file]` warning on subsequent edits to that file.
-- Steering or manually editing an earlier call automatically skips subsequent sibling edits to the same file in that turn.
 
 ## Development
 
