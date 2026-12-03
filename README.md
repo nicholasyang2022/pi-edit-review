@@ -49,7 +49,7 @@ By default, the review gate is **enabled** whenever Pi runs interactively. When 
 | --- | --- | --- |
 | `Enter` | **Approve** | Applies the `edit` or `write` tool call to disk. |
 | `Esc` / `Ctrl+C` | **Reject** | Blocks the tool call and terminates the current agent turn. |
-| `s` | **Steer** | Opens an inline prompt (`Enter` submit, `Shift+Enter` newline, `Esc` cancel). Blocks the write and returns your feedback to the model so it can revise its approach. |
+| `s` | **Steer** | Opens an inline prompt (`Enter` submit, `Ctrl+J` newline, `Esc` cancel). Blocks the write and returns your feedback to the model so it can revise its approach. |
 | `e` | **Edit** | Opens the proposed file content in `$VISUAL` / `$EDITOR` (disabled for binary files). The original file is not modified; the diff between the model's proposal and your edits is returned to the model so it can propose a clean next edit. |
 | `Y` (`Shift+Y`) | **Approve & YOLO** | Approves the current change and turns the review gate off for the rest of the session branch. |
 

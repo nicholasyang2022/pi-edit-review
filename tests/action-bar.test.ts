@@ -11,6 +11,7 @@ const mockTheme = {
 
 const mockTui = {
 	requestRender: vi.fn(),
+	terminal: { rows: 24, columns: 120 },
 } as unknown as TUI;
 
 const mockKeybindings = {
@@ -98,5 +99,75 @@ describe("ReviewActionBar", () => {
 		// Input should be re-enabled after failure
 		bar.handleInput("\r");
 		expect(done).toHaveBeenCalledWith({ action: "approve" });
+	});
+
+	it("supports multi-line steering with Shift+Enter, Ctrl+J, and backslash+Enter before submitting on Enter", () => {
+		const done = vi.fn();
+		const bar = new ReviewActionBar({
+			tui: mockTui,
+			theme: mockTheme,
+			keybindings: mockKeybindings,
+			preview: samplePreview,
+			stackedWarning: false,
+			done,
+			onManualEdit: vi.fn(),
+			notify: vi.fn(),
+		});
+
+		bar.focused = true;
+		bar.handleInput("s");
+		expect(bar.render(120)[0]).toContain("Enter submit, Ctrl+J newline, Esc cancel");
+
+		// Line 1 + Kitty Shift+Enter (\x1b[13;2u)
+		for (const ch of "first line") bar.handleInput(ch);
+		bar.handleInput("\x1b[13;2u");
+		expect(done).not.toHaveBeenCalled();
+
+		// Line 2 + modifyOtherKeys Shift+Enter (\x1b[27;2;13~)
+		for (const ch of "second line") bar.handleInput(ch);
+		bar.handleInput("\x1b[27;2;13~");
+		expect(done).not.toHaveBeenCalled();
+
+		// Line 3 + Ctrl+J (\n)
+		for (const ch of "third line") bar.handleInput(ch);
+		bar.handleInput("\n");
+		expect(done).not.toHaveBeenCalled();
+
+		// Line 4 + backslash + Enter (\r)
+		for (const ch of "fourth line\\") bar.handleInput(ch);
+		bar.handleInput("\r");
+		expect(done).not.toHaveBeenCalled();
+
+		// Line 5 + Enter submits all lines
+		for (const ch of "fifth line") bar.handleInput(ch);
+		bar.handleInput("\r");
+
+		expect(done).toHaveBeenCalledTimes(1);
+		expect(done).toHaveBeenCalledWith({
+			action: "steer",
+			prompt: "first line\nsecond line\nthird line\nfourth line\nfifth line",
+		});
+	});
+
+	it("cancels steer mode on Esc without submitting", () => {
+		const done = vi.fn();
+		const bar = new ReviewActionBar({
+			tui: mockTui,
+			theme: mockTheme,
+			keybindings: mockKeybindings,
+			preview: samplePreview,
+			stackedWarning: false,
+			done,
+			onManualEdit: vi.fn(),
+			notify: vi.fn(),
+		});
+
+		bar.focused = true;
+		bar.handleInput("s");
+		for (const ch of "partial feedback") bar.handleInput(ch);
+		bar.handleInput("\x1b");
+
+		expect(done).not.toHaveBeenCalled();
+		expect(bar.render(120)[1]).toContain("[Enter] Approve");
 	});
 });

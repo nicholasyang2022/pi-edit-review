@@ -146,7 +146,7 @@ export class ReviewActionBar implements Component, Focusable {
 		}
 
 		const promptHeader = truncateToWidth(
-			`${summary}  ${this.theme.fg("dim", "|")}  ${this.theme.fg("accent", "Steer:")} ${this.theme.fg("dim", "Enter submit, Shift+Enter newline, Esc cancel")}`,
+			`${summary}  ${this.theme.fg("dim", "|")}  ${this.theme.fg("accent", "Steer:")} ${this.theme.fg("dim", "Enter submit, Ctrl+J newline, Esc cancel")}`,
 			width,
 		);
 		const editorLines = this.editor.render(width);
