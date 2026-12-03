@@ -221,6 +221,8 @@ export class ToolDiffView implements Component {
 	}
 }
 
+const COMPACT_ERROR_MAX_LINES = 5;
+
 export function renderCompactResult(
 	result: { content: Array<{ type: string; text?: string }>; isError?: boolean },
 	theme: Theme,
@@ -229,8 +231,18 @@ export function renderCompactResult(
 	const firstText = result.content.find((c) => c.type === "text")?.text;
 
 	if (context.isError || result.isError) {
-		const firstLine = (firstText ?? "Tool failed").split("\n")[0] ?? "Tool failed";
-		return new Text(theme.fg("error", firstLine), 0, 0);
+		const text = firstText ?? "Tool failed";
+		const lines = text.split("\n");
+		if (context.expanded || lines.length <= COMPACT_ERROR_MAX_LINES) {
+			return new Text(theme.fg("error", text), 0, 0);
+		}
+		const head = lines.slice(0, COMPACT_ERROR_MAX_LINES).join("\n");
+		const remaining = lines.length - COMPACT_ERROR_MAX_LINES;
+		const hint = theme.fg(
+			"dim",
+			`… (${remaining} more lines, ${context.keyHint("app.tools.expand", "to expand")})`,
+		);
+		return new Text(`${theme.fg("error", head)}\n${hint}`, 0, 0);
 	}
 
 	return new Container();

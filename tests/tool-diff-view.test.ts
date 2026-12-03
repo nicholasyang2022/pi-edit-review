@@ -165,6 +165,69 @@ describe("renderCompactResult", () => {
 			makeContext({ isPartial: false, isError: true }),
 		);
 		expect(err).toBeInstanceOf(Text);
-		expect(err.render(80)[0]?.trimEnd()).toBe("Rejected by user.");
+		expect(err.render(80).map((l) => l.trimEnd())).toEqual([
+			"Rejected by user.",
+			"Details",
+		]);
+	});
+
+	it("renders short steering feedback in full and folds long errors until expanded", () => {
+		const steerResult = renderCompactResult(
+			{
+				content: [
+					{
+						type: "text",
+						text: "Edit not applied. User steering feedback:\n\nUse a Map instead",
+					},
+				],
+				isError: true,
+			},
+			mockTheme,
+			makeContext({ isPartial: false, isError: true, expanded: false }),
+		);
+		expect(steerResult.render(80).map((l) => l.trimEnd())).toEqual([
+			"Edit not applied. User steering feedback:",
+			"",
+			"Use a Map instead",
+		]);
+
+		const longText = [
+			"Line 1",
+			"Line 2",
+			"Line 3",
+			"Line 4",
+			"Line 5",
+			"Line 6",
+			"Line 7",
+		].join("\n");
+
+		const collapsedLong = renderCompactResult(
+			{ content: [{ type: "text", text: longText }], isError: true },
+			mockTheme,
+			makeContext({ isPartial: false, isError: true, expanded: false }),
+		);
+		expect(collapsedLong.render(80).map((l) => l.trimEnd())).toEqual([
+			"Line 1",
+			"Line 2",
+			"Line 3",
+			"Line 4",
+			"Line 5",
+			"… (2 more lines, ctrl+e to expand)",
+		]);
+
+		const expandedLong = renderCompactResult(
+			{ content: [{ type: "text", text: longText }], isError: true },
+			mockTheme,
+			makeContext({ isPartial: false, isError: true, expanded: true }),
+		);
+		expect(expandedLong.render(80).map((l) => l.trimEnd())).toEqual([
+			"Line 1",
+			"Line 2",
+			"Line 3",
+			"Line 4",
+			"Line 5",
+			"Line 6",
+			"Line 7",
+		]);
 	});
 });
