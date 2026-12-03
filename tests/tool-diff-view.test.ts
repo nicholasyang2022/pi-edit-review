@@ -146,6 +146,19 @@ describe("ToolDiffView", () => {
 			context: makeContext({ toolCallId: "missing-2", args: { path: "src/b.ts" } }),
 		});
 		expect(writeFallback.render(80)[0]).toBe("write src/b.ts");
+
+		const absFallback = new ToolDiffView({
+			toolName: "edit",
+			store,
+			deltaCache,
+			theme: mockTheme,
+			context: makeContext({
+				toolCallId: "missing-3",
+				cwd: "/tmp/repo",
+				args: { path: "/tmp/repo/docs/design.md" },
+			}),
+		});
+		expect(absFallback.render(80)[0]).toBe("edit docs/design.md");
 	});
 });
 

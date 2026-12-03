@@ -1,8 +1,8 @@
 import type { Theme, ToolRenderers } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, Text, truncateToWidth } from "@earendil-works/pi-tui";
 import { type DeltaRenderCache, renderPlainUnifiedDiff, type ThemeAppearance } from "../diff/delta.js";
-import type { PreviewRecord, PreviewStore } from "../preview-store.js";
-import type { OperationKind } from "../preview.js";
+import { type PreviewRecord, PreviewStore } from "../preview-store.js";
+import { normalizeToolPath, type OperationKind } from "../preview.js";
 import type { ReviewDecisionStatus } from "../state.js";
 
 export type ToolRenderContext = Parameters<NonNullable<ToolRenderers["renderCall"]>>[2];
@@ -165,7 +165,10 @@ export class ToolDiffView implements Component {
 		if (!record) {
 			const args = this.context.args as Record<string, unknown> | undefined;
 			const rawPath = typeof args?.path === "string" ? args.path : "";
-			const fallback = `${this.theme.fg("toolTitle", this.theme.bold(this.toolName))} ${this.theme.fg("accent", rawPath)}`;
+			const displayPath = rawPath ? normalizeToolPath(rawPath, this.context.cwd).displayPath : "";
+			const fallback = displayPath
+				? `${this.theme.fg("toolTitle", this.theme.bold(this.toolName))} ${this.theme.fg("accent", displayPath)}`
+				: this.theme.fg("toolTitle", this.theme.bold(this.toolName));
 			return [finalizeLine(fallback)];
 		}
 
